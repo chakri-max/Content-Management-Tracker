@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{# content.html — Content listing page with search, filters, and table of all records #}
+
+{% block title %}All Content — Content Management Tracker{% endblock %}
+
+{% block page_title %}<h1>All Content</h1>{% endblock %}
+
+{% block content %}
+
+<!-- ── Search and Filter Bar ──────────────────────────────────────────────── -->
+<section class="card filter-card" id="filter-section">
+  <form method="GET" action="{{ url_for('content_list') }}" class="filter-form" id="filter-form">
+
+    <!-- Search input -->
+    <div class="filter-group filter-search">
+      <label for="search-input" class="sr-only">Search by title</label>
+      <div class="search-wrapper">
+        <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/>
+        </svg>
+        <input
+          type="text"
+          id="search-input"
+          name="q"
+          class="form-control search-input"
+          placeholder="Search by title…"
+          value="{{ q }}"
+          autocomplete="off"
+        />
+        {% if q %}
+          <button type="button" class="search-clear" onclick="clearSearch()" aria-label="Clear search">×</button>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Category filter -->
+    <div class="filter-group">
+      <label for="category-filter" class="form-label">Category</label>
+      <select id="category-filter" name="category" class="form-control form-select">
+        <option value="">All Categories</option>
+        {% for cat in categories %}
+          <option value="{{ cat }}" {% if cat == selected_cat %}selected{% endif %}>{{ cat }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Status filter -->
+    <div class="filter-group">
+      <label for="status-filter" class="form-label">Status</label>
+      <select id="status-filter" name="status" class="form-control form-select">
+        <option value="">All Statuses</option>
+        {% for key, label in status_labels.items() %}
+          <option value="{{ key }}" {% if key == selected_status %}selected{% endif %}>{{ label }}</option>
+        {% endfor %}
+      </select>
+    </div>
+
+    <!-- Filter buttons -->
+    <div class="filter-actions">
+      <button type="submit" class="btn btn-primary" id="apply-filter-btn">Apply Filters</button>
+      <a href="{{ url_for('content_list') }}" class="btn btn-secondary" id="clear-filter-btn">Clear</a>
+    </div>
+
+  </form>
+</section>
+
+<!-- ── Results Summary + Add Button ──────────────────────────────────────── -->
+<div class="content-toolbar">
+  <p class="results-count" id="results-count">
+    {% if items %}
+      Showing <strong>{{ items|length }}</strong> content item{% if items|length != 1 %}s{% endif %}
+      {% if q or selected_cat or selected_status %} (filtered){% endif %}
+    {% else %}
+      No content found.
+    {% endif %}
+  </p>
+  <a href="{{ url_for('add_content') }}" class="btn btn-primary btn-add" id="add-content-btn">
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+      <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+    </svg>
+    Add Content
+  </a>
+</div>
+
+<!-- ── Content Table ──────────────────────────────────────────────────────── -->
+<section class="card" id="content-table-section">
+  <div class="card-body no-padding">
+    {% if items %}
+      <div class="table-responsive">
+        <table class="table table-hover" id="content-table">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Title</th>
+              <th>Category</th>
+              <th>Author</th>
+              <th>Status</th>
+              <th>Last Updated</th>
+              <th class="text-center">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for item in items %}
+            <tr id="content-row-{{ item['id'] }}">
+              <td class="text-muted" style="font-size:0.8rem;">{{ item['id'] }}</td>
+              <td>
+                <a href="{{ url_for('view_content', content_id=item['id']) }}" class="table-link content-title">
+                  {{ item['title'] }}
+                </a>
+              </td>
+              <td><span class="category-badge">{{ item['category'] }}</span></td>
+              <td class="text-muted">{{ item['author'] }}</td>
+              <td>
+                <span class="status-badge status-{{ item['status'] }}">
+                  {{ status_labels[item['status']] }}
+                </span>
+              </td>
+              <td class="text-muted">{{ item['updated_at'] | time_ago }}</td>
+              <td class="text-center actions-cell">
+                <!-- View -->
+                <a href="{{ url_for('view_content', content_id=item['id']) }}"
+                   class="action-btn action-view" title="View details"
+                   id="view-btn-{{ item['id'] }}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/>
+                    <circle cx="12" cy="12" r="3"/>
+                  </svg>
+                </a>
+                <!-- Edit -->
+                <a href="{{ url_for('edit_content', content_id=item['id']) }}"
+                   class="action-btn action-edit" title="Edit content"
+                   id="edit-btn-{{ item['id'] }}">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                    <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                  </svg>
+                </a>
+                <!-- Delete (triggers modal) -->
+                <button
+                  class="action-btn action-delete"
+                  title="Delete content"
+                  id="delete-btn-{{ item['id'] }}"
+                  onclick="openDeleteModal({{ item['id'] }}, '{{ item['title']|replace("'","\\'") }}')">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <polyline points="3 6 5 6 21 6"/>
+                    <path d="M19 6l-1 14H6L5 6"/>
+                    <path d="M10 11v6"/><path d="M14 11v6"/>
+                    <path d="M9 6V4h6v2"/>
+                  </svg>
+                </button>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    {% else %}
+      <!-- Empty state when no results -->
+      <div class="empty-state large">
+        <div class="empty-icon">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <polyline points="14 2 14 8 20 8"/>
+          </svg>
+        </div>
+        <h3>No content found</h3>
+        {% if q or selected_cat or selected_status %}
+          <p>Try adjusting your search or filters.</p>
+          <a href="{{ url_for('content_list') }}" class="btn btn-secondary">Clear Filters</a>
+        {% else %}
+          <p>Get started by adding your first content item.</p>
+          <a href="{{ url_for('add_content') }}" class="btn btn-primary">Add Content</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </div>
+</section>
+
+<script>
+  /* Clear only the search query and re-submit the form */
+  function clearSearch() {
+    document.getElementById('search-input').value = '';
+    document.getElementById('filter-form').submit();
+  }
+</script>
+
+{% endblock %}

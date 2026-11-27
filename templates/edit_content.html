@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+
+{# edit_content.html — Form to edit an existing content record #}
+
+{% block title %}Edit Content — Content Management Tracker{% endblock %}
+
+{% block page_title %}<h1>Edit Content</h1>{% endblock %}
+
+{% block content %}
+
+<div class="form-page">
+  <!-- Breadcrumb -->
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('content_list') }}">All Content</a>
+    <span>›</span>
+    <a href="{{ url_for('view_content', content_id=item['id']) }}">View</a>
+    <span>›</span>
+    <span>Edit</span>
+  </nav>
+
+  <div class="card form-card">
+    <div class="card-header">
+      <h2 class="card-title">Edit Content</h2>
+      <p class="card-subtitle">Update the fields below and save your changes.</p>
+    </div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('edit_content', content_id=item['id']) }}" id="edit-content-form" novalidate>
+
+        <!-- Row 1: Title (full width) -->
+        <div class="form-group">
+          <label for="title" class="form-label required">Content Title</label>
+          <input
+            type="text"
+            id="title"
+            name="title"
+            class="form-control"
+            placeholder="Enter a descriptive content title…"
+            value="{{ item['title'] }}"
+            maxlength="200"
+            required
+          />
+        </div>
+
+        <!-- Row 2: Category + Author (two columns) -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="category" class="form-label required">Category</label>
+            <select id="category" name="category" class="form-control form-select" required>
+              <option value="" disabled>Select a category…</option>
+              {% for cat in categories %}
+                <option value="{{ cat }}" {% if item['category'] == cat %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="author" class="form-label required">Author Name</label>
+            <input
+              type="text"
+              id="author"
+              name="author"
+              class="form-control"
+              placeholder="Enter author's full name…"
+              value="{{ item['author'] }}"
+              maxlength="100"
+              required
+            />
+          </div>
+        </div>
+
+        <!-- Row 3: Status -->
+        <div class="form-group">
+          <label class="form-label required">Publishing Status</label>
+          <div class="status-radio-group" id="status-radio-group">
+            {% for key, label in status_labels.items() %}
+            <label class="status-radio-label status-radio-{{ key }}">
+              <input
+                type="radio"
+                name="status"
+                value="{{ key }}"
+                {% if item['status'] == key %}checked{% endif %}
+              />
+              <span class="status-radio-custom"></span>
+              <span>{{ label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Row 4: Description (full width) -->
+        <div class="form-group">
+          <label for="description" class="form-label">Description</label>
+          <textarea
+            id="description"
+            name="description"
+            class="form-control form-textarea"
+            rows="5"
+            placeholder="Provide a detailed description of this content…"
+          >{{ item['description'] or '' }}</textarea>
+        </div>
+
+        <!-- Metadata display (read-only) -->
+        <div class="form-meta">
+          <div class="meta-item">
+            <span class="meta-label">Content ID:</span>
+            <span class="meta-value">#{{ item['id'] }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Created:</span>
+            <span class="meta-value">{{ item['created_at'] | format_datetime }}</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Last Updated:</span>
+            <span class="meta-value">{{ item['updated_at'] | format_datetime }}</span>
+          </div>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="form-actions">
+          <a href="{{ url_for('view_content', content_id=item['id']) }}" class="btn btn-secondary" id="cancel-edit">Cancel</a>
+          <button type="submit" class="btn btn-primary" id="submit-edit">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v14a2 2 0 0 1-2 2z"/>
+              <polyline points="17 21 17 13 7 13 7 21"/>
+              <polyline points="7 3 7 8 15 8"/>
+            </svg>
+            Save Changes
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* Client-side validation before form submit */
+  document.getElementById('edit-content-form').addEventListener('submit', function(e) {
+    const title    = document.getElementById('title').value.trim();
+    const category = document.getElementById('category').value.trim();
+    const author   = document.getElementById('author').value.trim();
+    const status   = document.querySelector('input[name="status"]:checked');
+
+    if (!title || !category || !author || !status) {
+      e.preventDefault();
+      alert('Please fill in all required fields (Title, Category, Author, and Status).');
+    }
+  });
+</script>
+
+{% endblock %}

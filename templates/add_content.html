@@ -1,0 +1,133 @@
+{% extends "base.html" %}
+
+{# add_content.html — Form to create a new content record #}
+
+{% block title %}Add Content — Content Management Tracker{% endblock %}
+
+{% block page_title %}<h1>Add New Content</h1>{% endblock %}
+
+{% block content %}
+
+<div class="form-page">
+  <!-- Breadcrumb -->
+  <nav class="breadcrumb" aria-label="Breadcrumb">
+    <a href="{{ url_for('content_list') }}">All Content</a>
+    <span>›</span>
+    <span>Add New Content</span>
+  </nav>
+
+  <div class="card form-card">
+    <div class="card-header">
+      <h2 class="card-title">Content Details</h2>
+      <p class="card-subtitle">Fill in the fields below to add new content to the system.</p>
+    </div>
+    <div class="card-body">
+      <form method="POST" action="{{ url_for('add_content') }}" id="add-content-form" novalidate>
+
+        <!-- Row 1: Title (full width) -->
+        <div class="form-group">
+          <label for="title" class="form-label required">Content Title</label>
+          <input
+            type="text"
+            id="title"
+            name="title"
+            class="form-control"
+            placeholder="Enter a descriptive content title…"
+            value="{{ form_data.get('title', '') }}"
+            maxlength="200"
+            required
+          />
+          <span class="form-hint">Keep titles clear and concise (max 200 characters).</span>
+        </div>
+
+        <!-- Row 2: Category + Author (two columns) -->
+        <div class="form-row">
+          <div class="form-group">
+            <label for="category" class="form-label required">Category</label>
+            <select id="category" name="category" class="form-control form-select" required>
+              <option value="" disabled {% if not form_data.get('category') %}selected{% endif %}>Select a category…</option>
+              {% for cat in categories %}
+                <option value="{{ cat }}" {% if form_data.get('category') == cat %}selected{% endif %}>{{ cat }}</option>
+              {% endfor %}
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="author" class="form-label required">Author Name</label>
+            <input
+              type="text"
+              id="author"
+              name="author"
+              class="form-control"
+              placeholder="Enter author's full name…"
+              value="{{ form_data.get('author', '') }}"
+              maxlength="100"
+              required
+            />
+          </div>
+        </div>
+
+        <!-- Row 3: Status -->
+        <div class="form-group">
+          <label class="form-label required">Publishing Status</label>
+          <div class="status-radio-group" id="status-radio-group">
+            {% for key, label in status_labels.items() %}
+            <label class="status-radio-label status-radio-{{ key }}">
+              <input
+                type="radio"
+                name="status"
+                value="{{ key }}"
+                {% if form_data.get('status', 'draft') == key %}checked{% endif %}
+              />
+              <span class="status-radio-custom"></span>
+              <span>{{ label }}</span>
+            </label>
+            {% endfor %}
+          </div>
+        </div>
+
+        <!-- Row 4: Description (full width) -->
+        <div class="form-group">
+          <label for="description" class="form-label">Description</label>
+          <textarea
+            id="description"
+            name="description"
+            class="form-control form-textarea"
+            rows="5"
+            placeholder="Provide a detailed description of this content…"
+          >{{ form_data.get('description', '') }}</textarea>
+          <span class="form-hint">Describe the purpose, audience, and key points of this content.</span>
+        </div>
+
+        <!-- Form Actions -->
+        <div class="form-actions">
+          <a href="{{ url_for('content_list') }}" class="btn btn-secondary" id="cancel-add">Cancel</a>
+          <button type="submit" class="btn btn-primary" id="submit-add">
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            Add Content
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* Client-side validation before form submit */
+  document.getElementById('add-content-form').addEventListener('submit', function(e) {
+    const title    = document.getElementById('title').value.trim();
+    const category = document.getElementById('category').value.trim();
+    const author   = document.getElementById('author').value.trim();
+    const status   = document.querySelector('input[name="status"]:checked');
+
+    if (!title || !category || !author || !status) {
+      e.preventDefault();
+      alert('Please fill in all required fields (Title, Category, Author, and Status).');
+    }
+  });
+</script>
+
+{% endblock %}
